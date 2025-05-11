@@ -1,1 +1,10 @@
-<space>function start(){start();}<space><space>|times 510-($-$$) db 0||dw 0XAA55|
+# Woowava analyzed data | Created by Woowava-Analyze 0.0.0
+[A,{{org 0x7C00}}]
+
+[C,{{comment}}]
+[iF,start,[soon],[soon]]
+[cF,start,[soon]]
+[C,{{mega comment}}]
+
+[A,{{times 510-($-$$) db 0}}]
+[A,{{dw 0XAA55}}]
