@@ -1,9 +1,9 @@
-|org 0x7C00
+|org 0x7C00|
 
 function start(){
 	start();
 }
 start();
 
-|times 510-($-$$) db 0
-|dw 0XAA55
+|times 510-($-$$) db 0|
+|dw 0XAA55|

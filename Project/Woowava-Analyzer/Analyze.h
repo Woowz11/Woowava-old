@@ -3,6 +3,6 @@
 
 #include <string>
 
-std::string Analyze(const std::string& content);
+std::string Analyze(std::string content);
 
 #endif

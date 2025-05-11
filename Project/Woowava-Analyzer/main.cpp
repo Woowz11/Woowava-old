@@ -2,7 +2,6 @@
 #include <fstream>
 #include <string>
 #include <stdexcept>
-#include "ScriptElement.h"
 #include "Analyze.h"
 
 /* Чтение из файла по пути [filename] */
@@ -41,8 +40,6 @@ int main(int argc, char* argv[]) {
         std::cout << "------------------------------" << std::endl;
         std::cout << InputContent << std::endl;
         std::cout << "------------------------------" << std::endl;
-
-        //ScriptElement TestElement(ScriptElementType::ClearAssembler);
 
         // Анализ скрипта
         std::string Result = Analyze(InputContent);
