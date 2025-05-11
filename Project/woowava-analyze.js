@@ -49,41 +49,41 @@ fs.readFile(InputFile, "utf8", (error, code) => {
 function E(message){ console.error("\x1b[31m", message, "\x1b[0m"); }
 
 function ArrayToString(array, indent = 0) {
-    const tab = "    ".repeat(indent);
+	const tab = "	".repeat(indent);
 
-    if (array.length === 0) return "[]";
+	if (array.length === 0) return "[]";
 
-    const flatSimple = array.every(
-        el => !Array.isArray(el) || el.length === 0
-    );
+	const flatSimple = array.every(
+		el => !Array.isArray(el) || el.length === 0
+	);
 
-    if (flatSimple) {
-        const inner = array.map(el => {
-            if (Array.isArray(el)) {
-                return ArrayToString(el, indent + 1);
-            } else {
-                return typeof el === "string" ? `"${el}"` : el;
-            }
-        }).join(", ");
+	if (flatSimple) {
+		const inner = array.map(el => {
+			if (Array.isArray(el)) {
+				return ArrayToString(el, indent + 1);
+			} else {
+				return typeof el === "string" ? `"${el}"` : el;
+			}
+		}).join(", ");
 
-        return `[${inner}]`;
-    }
+		return `[${inner}]`;
+	}
 
-    let Result = "[\n";
+	let Result = "[\n";
 
-    for (let i = 0; i < array.length; i++) {
-        const value = array[i];
-        const line = Array.isArray(value)
-            ? ArrayToString(value, indent + 1)
-            : typeof value === "string"
-                ? `"${value}"`
-                : value;
+	for (let i = 0; i < array.length; i++) {
+		const value = array[i];
+		const line = Array.isArray(value)
+			? ArrayToString(value, indent + 1)
+			: typeof value === "string"
+				? `"${value}"`
+				: value;
 
-        Result += `${"    ".repeat(indent + 1)}${line}${i < array.length - 1 ? "," : ""}\n`;
-    }
+		Result += `${"	".repeat(indent + 1)}${line}${i < array.length - 1 ? "," : ""}\n`;
+	}
 
-    Result += `${tab}]`;
-    return Result;
+	Result += `${tab}]`;
+	return Result;
 }
 
 /* --------------------------------------------------------------------------------- */
@@ -124,11 +124,12 @@ function AnalyzeCode(code){
 /* Анализирует сегмент кода */
 function AnalyzeSegment(mainSource){
 	if(GET_Comment  ()){ return true; }
-	if(GET_Space    ()){ return true; }
-	if(GET_Tag      ()){ return true; }
+	if(GET_Space	()){ return true; }
+	if(GET_Tag	  ()){ return true; }
 	if(GET_Assembler()){ return true; }
 	if(mainSource){
 		if(GET_Function()){ return true; }
+		if(GET_Include ()){ return true; }
 	}
 	if(GET_FunctionCall()){ return true; }
 	
@@ -142,6 +143,7 @@ function AnalyzeSegment(mainSource){
  * iF  : Инициализация функции
  * cF  : Вызов функции
  * TAG : Тег (start - начало кода, end - конец кода)
+ * I   : Доп. скрипт
  */
 
 function GET_Space(){
@@ -150,7 +152,7 @@ function GET_Space(){
 	if(Match){
 		AnalyzedData.push(["NL"]);
 		
-		ResultCode = ResultCode.replace(Regex, '');
+		ResultCode = ResultCode.replace(Regex, "");
 
 		return true;
 	}
@@ -165,7 +167,7 @@ function GET_Assembler(){
 		const Result = Match[0];
 		AnalyzedData.push(["A",Result.slice(1,-1)]);
 
-		ResultCode = ResultCode.replace(Regex, '');
+		ResultCode = ResultCode.replace(Regex, "");
 		
 		return true;
 	}
@@ -200,7 +202,7 @@ function GET_Function(){
 		
 		AnalyzedData.push(["iF",FunctionName,FunctionArgs,FunctionContentAnalyze]);
 
-		ResultCode = ResultCode.replace(Regex, '');
+		ResultCode = ResultCode.replace(Regex, "");
 		
 		return true;
 	}
@@ -209,48 +211,63 @@ function GET_Function(){
 
 /* Получение: вызов функции */
 function GET_FunctionCall() {
-    const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(([^)]*)\)\s*;/;
-    const Match = ResultCode.match(Regex);
-    if (Match) {
-        const FunctionName = Match[1];
-        const FunctionArgs = Match[2].split(',').map(arg => arg.trim()).filter(arg => arg);
+	const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(([^)]*)\)\s*;/;
+	const Match = ResultCode.match(Regex);
+	if (Match) {
+		const FunctionName = Match[1];
+		const FunctionArgs = Match[2].split(',').map(arg => arg.trim()).filter(arg => arg);
 
-        AnalyzedData.push(["cF", FunctionName, FunctionArgs]);
+		AnalyzedData.push(["cF", FunctionName, FunctionArgs]);
 
-        ResultCode = ResultCode.replace(Regex, '');
+		ResultCode = ResultCode.replace(Regex, "");
 
-        return true;
-    }
-    return false;
+		return true;
+	}
+	return false;
 }
 
 /* Получение: комментарий */
 function GET_Comment() {
-    // Регулярное выражение для многострочных комментариев
-    const multiLineRegex = /^\/\*[\s\S]*?\*\//;
+	// Регулярное выражение для многострочных комментариев
+	const multiLineRegex = /^\/\*[\s\S]*?\*\//;
 
-    const multiLineMatch = ResultCode.match(multiLineRegex);
-    if (multiLineMatch) {
-        const comment = multiLineMatch[0];
-        AnalyzedData.push(["C", comment.slice(2,-2).trim()]);
+	const multiLineMatch = ResultCode.match(multiLineRegex);
+	if (multiLineMatch) {
+		const comment = multiLineMatch[0];
+		AnalyzedData.push(["C", comment.slice(2,-2).trim()]);
 
-        ResultCode = ResultCode.replace(multiLineRegex, '');
-        return true;
-    }
+		ResultCode = ResultCode.replace(multiLineRegex, "");
+		return true;
+	}
 
-    return false;
+	return false;
 }
 
 /* Получение: тег и его содержимое */
 function GET_Tag() {
-    const Regex = /^<([^>]*)>/;
-    const Match = ResultCode.match(Regex);
-    if (Match) {
-        const TagContent = Match[1];
-        AnalyzedData.push(["TAG", TagContent]);
+	const Regex = /^<([^>]*)>/;
+	const Match = ResultCode.match(Regex);
+	if (Match) {
+		const TagContent = Match[1];
+		AnalyzedData.push(["TAG", TagContent]);
 
-        ResultCode = ResultCode.replace(Regex, '');
-        return true;
-    }
-    return false;
+		ResultCode = ResultCode.replace(Regex, "");
+		return true;
+	}
+	return false;
+}
+
+/* Получение: загрузка доп. скрипта */
+function GET_Include() {
+	const Regex = /^include\s+([^;]*);/;
+	const Match = ResultCode.match(Regex);
+	if (Match) {
+		const FileName = Match[1].trim();
+
+		AnalyzedData.push(["I", FileName]);
+
+		ResultCode = ResultCode.replace(Regex, "");
+		return true;
+	}
+	return false;
 }

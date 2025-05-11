@@ -144,6 +144,8 @@ function ConvertElement(Obj){
 		}
 		InsideFunc = 0;
 		ResultNASM += "ret\n";
+	}else if(Type==="I"){
+		ResultNASM += "%include \"" + Obj[1] + "\"\n";
 	}else{
 		ResultNASM += "; !!!WIP!!! Type [" + Type + "]\n";
 	}

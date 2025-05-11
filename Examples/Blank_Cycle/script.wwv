@@ -1,0 +1,14 @@
+|org 0x7C00|
+
+<start>
+	start();
+<end>
+
+function start(){
+	start();
+}
+
+<end>
+
+|times 510-($-$$) db 0|
+|dw 0XAA55|
