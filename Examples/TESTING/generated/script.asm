@@ -1,16 +1,31 @@
-; Converted from Woowava-to-nasm 0.0.0
+; Analyzed from Woowava-Analyze 0.0.0 | Converted from Woowava-to-nasm 0.0.0
 org 0x7C00
+
+__start__:
+	call start
+	jmp __end__
 
 %include "woowava.asm"
 
-__start__:
-	call base_print_char
-	; start();
-	jmp __end__
-
 start:
+	mov al, 'w'
+	call base_print_char
+	mov al, 'o'
+	call base_print_char
+	mov al, 'o'
+	call base_print_char
+	mov al, 'w'
+	call base_print_char
+	mov al, 'z'
+	call base_print_char
+	mov al, '1'
+	call base_print_char
+	mov al, '1'
+	call base_print_char
+	mov al, ' '
+	call base_print_char
 	call start
-ret
+	ret
 
 __end__:
 

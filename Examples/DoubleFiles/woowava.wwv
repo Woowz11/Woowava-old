@@ -1,0 +1,4 @@
+function base_print_char(al char){
+	|mov ah, 0x0E|
+	|int 0x10|
+}

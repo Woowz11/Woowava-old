@@ -28,7 +28,7 @@ fs.readFile(InputFile, "utf8", (error, code) => {
 		const Result = AnalyzeCode(code);
 		
 		console.log("Анализированная ифнормация =>");
-		console.log(ArrayToString(AnalyzedData));
+		console.log(ArrayToString([InfoData, AnalyzedData]));
 		
 		console.log("Выходящий код =>");
 		console.log(Line);
@@ -48,42 +48,78 @@ fs.readFile(InputFile, "utf8", (error, code) => {
 
 function E(message){ console.error("\x1b[31m", message, "\x1b[0m"); }
 
-function ArrayToString(array, indent = 0) {
-	const tab = "	".repeat(indent);
+function ArrayToString(data, indent = 0) {
+	function ObjectToString(obj, indent = 0) {
+		const tab = "    ".repeat(indent);
 
-	if (array.length === 0) return "[]";
+		if (Object.keys(obj).length === 0) return "{}";
 
-	const flatSimple = array.every(
-		el => !Array.isArray(el) || el.length === 0
-	);
+		let Result = "{\n";
 
-	if (flatSimple) {
-		const inner = array.map(el => {
-			if (Array.isArray(el)) {
-				return ArrayToString(el, indent + 1);
-			} else {
-				return typeof el === "string" ? `"${el}"` : el;
-			}
-		}).join(", ");
+		const keys = Object.keys(obj);
+		for (let i = 0; i < keys.length; i++) {
+			const key = keys[i];
+			const value = obj[key];
+			const line = value instanceof Object
+				? Array.isArray(value)
+					? ArrayToString(value, indent + 1)
+					: ObjectToString(value, indent + 1)
+				: typeof value === "string"
+					? `"${value}"`
+					: value;
 
-		return `[${inner}]`;
+			Result += `${"    ".repeat(indent + 1)}"${key}": ${line}${i < keys.length - 1 ? "," : ""}\n`;
+		}
+
+		Result += `${tab}}`;
+		return Result;
 	}
+	
+    const tab = "    ".repeat(indent);
 
-	let Result = "[\n";
+    if (Array.isArray(data)) {
+        if (data.length === 0) return "[]";
 
-	for (let i = 0; i < array.length; i++) {
-		const value = array[i];
-		const line = Array.isArray(value)
-			? ArrayToString(value, indent + 1)
-			: typeof value === "string"
-				? `"${value}"`
-				: value;
+        const flatSimple = data.every(
+            el => !Array.isArray(el) && !(el instanceof Object) || el.length === 0
+        );
 
-		Result += `${"	".repeat(indent + 1)}${line}${i < array.length - 1 ? "," : ""}\n`;
-	}
+        if (flatSimple) {
+            const inner = data.map(el => {
+                if (Array.isArray(el)) {
+                    return ArrayToString(el, indent + 1);
+                } else if (el instanceof Object) {
+                    return ObjectToString(el, indent + 1);
+                } else {
+                    return typeof el === "string" ? `"${el}"` : el;
+                }
+            }).join(", ");
 
-	Result += `${tab}]`;
-	return Result;
+            return `[${inner}]`;
+        }
+
+        let Result = "[\n";
+
+        for (let i = 0; i < data.length; i++) {
+            const value = data[i];
+            const line = Array.isArray(value)
+                ? ArrayToString(value, indent + 1)
+                : value instanceof Object
+                    ? ObjectToString(value, indent + 1)
+                    : typeof value === "string"
+                        ? `"${value}"`
+                        : value;
+
+            Result += `${"    ".repeat(indent + 1)}${line}${i < data.length - 1 ? "," : ""}\n`;
+        }
+
+        Result += `${tab}]`;
+        return Result;
+    } else if (data instanceof Object) {
+        return ObjectToString(data, indent);
+    } else {
+        return typeof data === "string" ? `"${data}"` : data;
+    }
 }
 
 /* --------------------------------------------------------------------------------- */
@@ -95,6 +131,12 @@ let ResultCode   = null;
 
 /* Анализированная информация */
 let AnalyzedData = [];
+
+/* Доп. информация */
+let InfoData = {
+	"AnalyzeVersion": VERSION,
+	"FunctionArguments": {}
+};
 
 /* Анализ кода Woowava [code] */
 function AnalyzeCode(code){
@@ -118,7 +160,7 @@ function AnalyzeCode(code){
 		HasCode = AnalyzeSegment(true);
 	}
 	
-	return JSON.stringify(AnalyzedData);
+	return JSON.stringify([InfoData, AnalyzedData]);
 }
 
 /* Анализирует сегмент кода */
@@ -183,6 +225,13 @@ function GET_Function(){
 		const FunctionArgs	= Match[2].split(',').map(arg => arg.trim()).filter(arg => arg);
 		const FunctionContent = Match[3].trim();
 		
+		const FunctionArgsAnalyze = [];
+		FunctionArgs.forEach(Arg => {
+			const ArgSplit = Arg.split(' ');
+			FunctionArgsAnalyze.push([ArgSplit[0],ArgSplit[1]]);
+		});
+		InfoData["FunctionArguments"][FunctionName] = FunctionArgsAnalyze;
+		
 		let OldCode = ResultCode;
 		let OldAnalyze = AnalyzedData;
 
@@ -200,7 +249,7 @@ function GET_Function(){
 		AnalyzedData = OldAnalyze;
 		ResultCode = OldCode;
 		
-		AnalyzedData.push(["iF",FunctionName,FunctionArgs,FunctionContentAnalyze]);
+		AnalyzedData.push(["iF",FunctionName,FunctionArgsAnalyze,FunctionContentAnalyze]);
 
 		ResultCode = ResultCode.replace(Regex, "");
 		
@@ -259,7 +308,10 @@ function GET_Tag() {
 
 /* Получение: загрузка доп. скрипта */
 function GET_Include() {
-	const Regex = /^include\s+([^;]*);/;
+	const Regex       = /^include\s+([^;]*);/;
+	const RegexHeader = /\{([^}]*)\}/;
+	const RegexFunc   = /([a-zA-Z_$][0-9a-zA-Z_$]*)\(([^)]*)\)/g;
+	
 	const Match = ResultCode.match(Regex);
 	if (Match) {
 		const FileName = Match[1].trim();
@@ -267,6 +319,32 @@ function GET_Include() {
 		AnalyzedData.push(["I", FileName]);
 
 		ResultCode = ResultCode.replace(Regex, "");
+		
+		const MatchHeader = ResultCode.match(RegexHeader);
+        if (MatchHeader) {
+            const Header = MatchHeader[1].trim();
+			ResultCode = ResultCode.replace(RegexHeader, "");
+			
+            const FunctionCalls = Header.match(RegexFunc);
+
+            if (FunctionCalls) {
+                const FunctionData = FunctionCalls.map(call => {
+                    const [fullMatch, FunctionName, FunctionArgs] = call.match(/([a-zA-Z_$][0-9a-zA-Z_$]*)\(([^)]*)\)/);
+                    const Args = FunctionArgs.split(',').map(arg => arg.trim()).filter(arg => arg);
+                    return [FunctionName, Args];
+                });
+
+				FunctionData.forEach(FuncInfo => {
+					if(!InfoData["FunctionArguments"][FuncInfo[0]]){
+						let FuncArgs = [];
+						FuncInfo[1].forEach(Arg => {
+							FuncArgs.push([Arg,"?"]);
+						});
+						InfoData["FunctionArguments"][FuncInfo[0]] = FuncArgs;
+					}
+				});
+            }
+        }
 		return true;
 	}
 	return false;
