@@ -35,7 +35,7 @@ fs.readFile(InputFile, "utf8", (error, code) => {
 		console.log(Result);
 		console.log(Line);
 		
-		fs.writeFile(OutputFile, Result, (error) => {
+		fs.writeFile(OutputFile, Buffer.from(Result).toString("base64"), (error) => {
 			if(error){ E("Произошла ошибка при записи файла [" + OutputFile + "]:", error.message); return; }
 		});
 	}catch(error){
@@ -69,7 +69,7 @@ function ArrayToString(array, indent = 0) {
         return `[${inner}]`;
     }
 
-    let result = "[\n";
+    let Result = "[\n";
 
     for (let i = 0; i < array.length; i++) {
         const value = array[i];
@@ -79,11 +79,11 @@ function ArrayToString(array, indent = 0) {
                 ? `"${value}"`
                 : value;
 
-        result += `${"    ".repeat(indent + 1)}${line}${i < array.length - 1 ? "," : ""}\n`;
+        Result += `${"    ".repeat(indent + 1)}${line}${i < array.length - 1 ? "," : ""}\n`;
     }
 
-    result += `${tab}]`;
-    return result;
+    Result += `${tab}]`;
+    return Result;
 }
 
 /* --------------------------------------------------------------------------------- */
@@ -118,13 +118,14 @@ function AnalyzeCode(code){
 		HasCode = AnalyzeSegment(true);
 	}
 	
-	return AnalyzedDataToString();
+	return JSON.stringify(AnalyzedData);
 }
 
 /* Анализирует сегмент кода */
 function AnalyzeSegment(mainSource){
-	if(GET_Space    ()){ return true; }
 	if(GET_Comment  ()){ return true; }
+	if(GET_Space    ()){ return true; }
+	if(GET_Tag      ()){ return true; }
 	if(GET_Assembler()){ return true; }
 	if(mainSource){
 		if(GET_Function()){ return true; }
@@ -135,11 +136,12 @@ function AnalyzeSegment(mainSource){
 }
 
 /* Типы информации:
- * NL : Новая строка (пустая строка)
- * C  : Комментарий
- * A  : Вставка кода ассемблера
- * iF : Инициализация функции
- * cF : Вызов функции
+ * NL  : Новая строка (пустая строка)
+ * C   : Комментарий
+ * A   : Вставка кода ассемблера
+ * iF  : Инициализация функции
+ * cF  : Вызов функции
+ * TAG : Тег (start - начало кода, end - конец кода)
  */
 
 function GET_Space(){
@@ -239,30 +241,16 @@ function GET_Comment() {
     return false;
 }
 
-/* --------------------------------------------------------------------------------- */
+/* Получение: тег и его содержимое */
+function GET_Tag() {
+    const Regex = /^<([^>]*)>/;
+    const Match = ResultCode.match(Regex);
+    if (Match) {
+        const TagContent = Match[1];
+        AnalyzedData.push(["TAG", TagContent]);
 
-function AnalyzedObjectToString(Obj){
-	const Type = Obj[0];
-		
-	var AddThis = "";
-	
-	if(Type==="A"){
-		AddThis = "[" + Type + ",{{" + Obj[1] + "}}]";
-	}else if(Type==="iF"){
-		AddThis = "[" + Type + "," + Obj[1] + ",[" + "soon" + "],[" + "soon" + "]]";
-	}else if(Type==="cF"){
-		AddThis = "[" + Type + "," + Obj[1] + ",[" + "soon" + "]]";
-	}else if(Type==="C"){
-		AddThis = "[" + Type + ",{{" + Obj[1] + "}}]";
-	}
-	
-	return AddThis + "\n";
-}
-
-function AnalyzedDataToString(){
-	let Result = "# Woowava analyzed data | Created by Woowava-Analyze " + VERSION + "\n";
-	for(let i = 0; i < AnalyzedData.length; i++){
-		Result += AnalyzedObjectToString(AnalyzedData[i]);
-	}
-	return Result;
+        ResultCode = ResultCode.replace(Regex, '');
+        return true;
+    }
+    return false;
 }
