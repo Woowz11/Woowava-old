@@ -127,7 +127,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Analyze.cpp" />
+    <ClCompile Include="EnumScriptElementType.h" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="ScriptElement.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Analyze.h" />
+    <ClInclude Include="ScriptElement.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

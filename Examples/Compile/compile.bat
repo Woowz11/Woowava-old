@@ -1,2 +1,2 @@
-woowava-to-nasm script.wwv script.asm
+woowava-analyzer script.wwv script.wwva
 pause
