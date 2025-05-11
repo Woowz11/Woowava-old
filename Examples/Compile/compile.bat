@@ -1,2 +1,2 @@
-woowava-analyzer script.wwv script.wwva
+woowava-analyze script.wwv script.wwva
 pause
