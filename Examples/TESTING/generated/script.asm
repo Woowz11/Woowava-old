@@ -8,6 +8,11 @@ __start__:
 %include "woowava.asm"
 
 start:
+	mov al, 5
+	add al, 10
+	inc al
+	call base_print_char
+	
 	mov al, 'w'
 	call base_print_char
 	mov al, 'o'
@@ -24,7 +29,7 @@ start:
 	call base_print_char
 	mov al, ' '
 	call base_print_char
-	call start
+	; start();
 	ret
 
 __end__:

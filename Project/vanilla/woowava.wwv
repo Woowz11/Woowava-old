@@ -1,6 +1,6 @@
 /* Ванильная библиотека функций Woowava 0.0.0 */
 
-function base_print_char(al char){
-	|mov ah, 0x0E|
+function base_print_char(al){
+	ah = 0x0E;
 	|int 0x10|
 }

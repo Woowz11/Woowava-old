@@ -181,7 +181,9 @@ function ConvertElement(Obj){
 		for(let i = 0; i < Obj[2].length; i++){
 			let Arg = Obj[2][i];
 			let ArgInfo = FuncArgs[i];
-			ResultNASM += tab + "mov " + ArgInfo[0] + ", " + Arg + "\n";
+			if(ArgInfo !== Arg){
+				ResultNASM += tab + "mov " + ArgInfo + ", " + Arg + "\n";
+			}
 		}
 		ResultNASM += tab + "call " + Obj[1] + "\n";
 	}else if(Type==="iF"){
@@ -194,7 +196,15 @@ function ConvertElement(Obj){
 		InsideFunc = 0;
 	}else if(Type==="I"){
 		ResultNASM += "%include \"" + Obj[1] + "\"\n";
-	}else{
+	}else if(Type==="M"){
+		ResultNASM += tab + "mov " + Obj[1] + ", " + Obj[2] + "\n";
+	}else if(Type==="P"){
+		if(Obj[2]==="1"){
+			ResultNASM += tab + "inc " + Obj[1] + "\n";
+		}else{
+			ResultNASM += tab + "add " + Obj[1] + ", " + Obj[2] + "\n";
+		}
+	} else{
 		ResultNASM += tab + "; !!!WIP!!! Type [" + Type + "]\n";
 	}
 }

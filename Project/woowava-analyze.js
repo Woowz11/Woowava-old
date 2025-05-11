@@ -167,25 +167,29 @@ function AnalyzeCode(code){
 function AnalyzeSegment(mainSource){
 	if(GET_Comment  ()){ return true; }
 	if(GET_Space	()){ return true; }
-	if(GET_Tag	  ()){ return true; }
+	if(GET_Tag	    ()){ return true; }
 	if(GET_Assembler()){ return true; }
 	if(mainSource){
 		if(GET_Function()){ return true; }
 		if(GET_Include ()){ return true; }
 	}
+	if(GET_Move        ()){ return true; }
+	if(GET_Add         ()){ return true; }
 	if(GET_FunctionCall()){ return true; }
 	
 	return false;
 }
 
 /* Типы информации:
- * NL  : Новая строка (пустая строка)
- * C   : Комментарий
- * A   : Вставка кода ассемблера
- * iF  : Инициализация функции
- * cF  : Вызов функции
- * TAG : Тег (start - начало кода, end - конец кода)
- * I   : Доп. скрипт
+ * NL  : Новая строка (пустая строка)                :
+ * C   : Комментарий                                 : ／* comment *／
+ * A   : Вставка кода ассемблера                     : |mov ah, 0x0E|
+ * iF  : Инициализация функции                       : function start(){  }
+ * cF  : Вызов функции                               : start();
+ * TAG : Тег (start - начало кода, end - конец кода) : <start>
+ * I   : Доп. скрипт                                 : include test.asm;
+ * M   : Приравнивание                               : al = 7;
+ * P   : Добавление                                  : al += 3;
  */
 
 function GET_Space(){
@@ -225,12 +229,7 @@ function GET_Function(){
 		const FunctionArgs	= Match[2].split(',').map(arg => arg.trim()).filter(arg => arg);
 		const FunctionContent = Match[3].trim();
 		
-		const FunctionArgsAnalyze = [];
-		FunctionArgs.forEach(Arg => {
-			const ArgSplit = Arg.split(' ');
-			FunctionArgsAnalyze.push([ArgSplit[0],ArgSplit[1]]);
-		});
-		InfoData["FunctionArguments"][FunctionName] = FunctionArgsAnalyze;
+		InfoData["FunctionArguments"][FunctionName] = FunctionArgs;
 		
 		let OldCode = ResultCode;
 		let OldAnalyze = AnalyzedData;
@@ -249,7 +248,7 @@ function GET_Function(){
 		AnalyzedData = OldAnalyze;
 		ResultCode = OldCode;
 		
-		AnalyzedData.push(["iF",FunctionName,FunctionArgsAnalyze,FunctionContentAnalyze]);
+		AnalyzedData.push(["iF",FunctionName,FunctionArgs,FunctionContentAnalyze]);
 
 		ResultCode = ResultCode.replace(Regex, "");
 		
@@ -259,7 +258,7 @@ function GET_Function(){
 }
 
 /* Получение: вызов функции */
-function GET_FunctionCall() {
+function GET_FunctionCall(){
 	const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(([^)]*)\)\s*;/;
 	const Match = ResultCode.match(Regex);
 	if (Match) {
@@ -276,7 +275,7 @@ function GET_FunctionCall() {
 }
 
 /* Получение: комментарий */
-function GET_Comment() {
+function GET_Comment(){
 	// Регулярное выражение для многострочных комментариев
 	const multiLineRegex = /^\/\*[\s\S]*?\*\//;
 
@@ -293,7 +292,7 @@ function GET_Comment() {
 }
 
 /* Получение: тег и его содержимое */
-function GET_Tag() {
+function GET_Tag(){
 	const Regex = /^<([^>]*)>/;
 	const Match = ResultCode.match(Regex);
 	if (Match) {
@@ -307,7 +306,7 @@ function GET_Tag() {
 }
 
 /* Получение: загрузка доп. скрипта */
-function GET_Include() {
+function GET_Include(){
 	const Regex       = /^include\s+([^;]*);/;
 	const RegexHeader = /\{([^}]*)\}/;
 	const RegexFunc   = /([a-zA-Z_$][0-9a-zA-Z_$]*)\(([^)]*)\)/g;
@@ -336,11 +335,7 @@ function GET_Include() {
 
 				FunctionData.forEach(FuncInfo => {
 					if(!InfoData["FunctionArguments"][FuncInfo[0]]){
-						let FuncArgs = [];
-						FuncInfo[1].forEach(Arg => {
-							FuncArgs.push([Arg,"?"]);
-						});
-						InfoData["FunctionArguments"][FuncInfo[0]] = FuncArgs;
+						InfoData["FunctionArguments"][FuncInfo[0]] = FuncInfo[1];
 					}
 				});
             }
@@ -348,4 +343,38 @@ function GET_Include() {
 		return true;
 	}
 	return false;
+}
+
+/* Получение: приравнивания */
+function GET_Move(){
+	const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*=\s*([^;]*);/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableName  = Match[1].trim();
+        const VariableValue = Match[2].trim();
+
+        AnalyzedData.push(["M", VariableName, VariableValue]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
+}
+
+/* Получение: добавление */
+function GET_Add() {
+    const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\+=\s*([^;]*);/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableName   = Match[1].trim();
+        const IncrementValue = Match[2].trim();
+
+        AnalyzedData.push(["P", VariableName, IncrementValue]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
 }
