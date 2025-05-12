@@ -172,6 +172,7 @@ function AnalyzeSegment(mainSource){
 	if(mainSource){
 		if(GET_Function()){ return true; }
 		if(GET_Include ()){ return true; }
+		if(GET_Value   ()){ return true; }
 	}
 	
 	if(GET_Move        ()){ return true; }
@@ -196,8 +197,10 @@ function AnalyzeSegment(mainSource){
  * M   : Приравнивание                               : al = 7;
  * P   : Добавление                                  : al += 3;
  * S   : Вычитание                                   : al -= 3;
+ * V   : Глобальная переменная                       : value 8 test_value = 5;
  */
 
+/* Получение: новой строки */
 function GET_Space(){
 	const Regex = /^<space>/;
 	const Match = ResultCode.match(Regex);
@@ -427,6 +430,24 @@ function GET_Dec() {
         const VariableName = Match[1].trim();
 
         AnalyzedData.push(["S", VariableName, "1"]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
+}
+
+/* Получение: глобальная переменная */
+function GET_Value() {
+    const Regex = /^value\s+(\d+)\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*=\s*([^;]*);/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableType  = Match[1].trim();
+        const VariableName  = Match[2].trim();
+        const VariableValue = Match[3].trim();
+
+        AnalyzedData.push(["V", VariableType, VariableName, VariableValue]);
 
         ResultCode = ResultCode.replace(Regex, "");
         return true;

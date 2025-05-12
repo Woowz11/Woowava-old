@@ -1,0 +1,31 @@
+|org 0x7C00|
+
+<start>
+	start();
+<end>
+
+include woowava.asm;
+{
+	base_print_char(a8);
+}
+
+value 8 char_w = 'w';
+value 8 char_o = 'o';
+value 8 char_z = 'z';
+value 8 char_1 = '1';
+
+function start(){
+	base_print_char(char_w);
+	base_print_char(char_o);
+	base_print_char(char_o);
+	base_print_char(char_w);
+	base_print_char(char_z);
+	base_print_char(char_1);
+	base_print_char(char_1);
+	base_print_char(' ');
+}
+
+<end>
+
+|times 510-($-$$) db 0|
+|dw 0XAA55|

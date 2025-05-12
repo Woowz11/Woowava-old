@@ -6,7 +6,7 @@
 
 include woowava.asm;
 {
-	base_print_char(al);
+	base_print_char(a8);
 }
 
 function start(){

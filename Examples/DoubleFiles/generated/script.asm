@@ -1,4 +1,4 @@
-; Analyzed from Woowava-Analyze 0.0.0 | Converted from Woowava-to-nasm 0.0.0
+; Analyzed from Woowava-Analyze 0.1 | Converted from Woowava-to-nasm 0.1
 org 0x7C00
 
 __start__:

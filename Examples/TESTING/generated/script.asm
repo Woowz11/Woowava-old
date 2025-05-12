@@ -1,4 +1,4 @@
-; Analyzed from Woowava-Analyze 0.0.0 | Converted from Woowava-to-nasm 0.0.0
+; Analyzed from Woowava-Analyze 0.1 | Converted from Woowava-to-nasm 0.1
 org 0x7C00
 
 __start__:
@@ -7,23 +7,25 @@ __start__:
 
 %include "woowava.asm"
 
+char_w db 'w'
+char_o db 'o'
+char_z db 'z'
+char_1 db '1'
+
 start:
-	mov al, 5
+	mov al, [char_w]
 	call base_print_char
-	
-	mov al, 'w'
+	mov al, [char_o]
 	call base_print_char
-	mov al, 'o'
+	mov al, [char_o]
 	call base_print_char
-	mov al, 'o'
+	mov al, [char_w]
 	call base_print_char
-	mov al, 'w'
+	mov al, [char_z]
 	call base_print_char
-	mov al, 'z'
+	mov al, [char_1]
 	call base_print_char
-	mov al, '1'
-	call base_print_char
-	mov al, '1'
+	mov al, [char_1]
 	call base_print_char
 	mov al, ' '
 	call base_print_char

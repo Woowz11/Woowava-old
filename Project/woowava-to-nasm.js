@@ -150,8 +150,27 @@ let InsideFunc = 0;
 /* Конвертированный код в NASM */
 let ResultNASM = "";
 
+/* Является ли строка переменной */
+function ThatValue(str){
+	const F = str[0];
+	
+	if(F==="0"||F==="1"||F==="2"||F==="3"||F==="4"||F==="5"||F==="6"||F==="7"||F==="8"||F==="9"||F==="."||F==="'"||F==="\""){
+		return false;
+	}
+	
+	const Registers = [
+		"al", "ah", "al", "bl", "bh", "bl", "cl", "ch", "cl", "dl", "dh", "dl", "spl", "bpl", "sil", "dil", "r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b",
+		"ax", "bx", "cx", "dx", "sp", "bp", "si", "di", "r8w", "r9w", "r10w", "r11w", "r12w", "r13w", "r14w", "r15w",
+		"eax", "ebx", "ecx", "edx", "esp", "ebp", "esi", "edi", "r8d", "r9d", "r10d", "r11d", "r12d", "r13d", "r14d", "r15d",
+		"rax", "rbx", "rcx", "rdx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"
+	];
+	if(Registers.includes(str)){ return false; }
+	
+	return true;
+}
+
 /* Изменение с новых регистров на старые */
-function ConvertRegisters(str){
+function ConvertRegisters(str, checkvaluetypes = false){
 	const ConvertRegistersTable = {
 		/* 8-bit */
 		"a8a": "al",
@@ -234,10 +253,30 @@ function ConvertRegisters(str){
 		"p64": "r15"
 	};
 	
-	if(ConvertRegistersTable[str]){ return ConvertRegistersTable[str]; }
+	const ConvertRegistersTableEqual = {...ConvertRegistersTable};
+	if(checkvaluetypes){
+		ConvertRegistersTableEqual["8" ] = "db";
+		ConvertRegistersTableEqual["16"] = "dw";
+		ConvertRegistersTableEqual["32"] = "dd";
+		ConvertRegistersTableEqual["64"] = "dq";
+	}
 	
-	const Regex = new RegExp(Object.keys(ConvertRegistersTable).join("|"), "g");
-	return str.replace(Regex, Match => ConvertRegistersTable[Match]);
+	let Result = null;
+	
+	if(ConvertRegistersTableEqual[str]){ Result = ConvertRegistersTableEqual[str]; }
+	
+	if(Result===null){
+		const Regex = new RegExp(Object.keys(ConvertRegistersTable).join("|"), "g");
+		Result = str.replace(Regex, Match => ConvertRegistersTable[Match]);
+	}
+	
+	if(!checkvaluetypes){
+		if(ThatValue(Result)){
+			Result = "[" + Result + "]";
+		}
+	}
+	
+	return Result;
 }
 
 function ConvertElement(Obj){
@@ -249,7 +288,7 @@ function ConvertElement(Obj){
 	if(Type==="NL"){
 		ResultNASM += tab + "\n";
 	}else if(Type==="A"){
-		ResultNASM += tab + ConvertRegisters(Obj[1]) + "\n";
+		ResultNASM += tab + ConvertRegisters(Obj[1], true) + "\n";
 	}else if(Type==="C"){
 		ResultNASM += tab + "; " + Obj[1] + "\n";
 	}else if(Type==="TAG"){
@@ -300,6 +339,8 @@ function ConvertElement(Obj){
 		}else{
 			ResultNASM += tab + "sub " + ConvertRegisters(Obj[1]) + ", " + ConvertRegisters(Obj[2]) + "\n";
 		}
+	}else if(Type==="V"){
+		ResultNASM += Obj[2] + " " + ConvertRegisters(Obj[1],true) + " " + Obj[3] + "\n";
 	}else{
 		ResultNASM += tab + "; !!!WIP!!! Type [" + Type + "]\n";
 	}

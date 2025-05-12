@@ -9,17 +9,19 @@ include woowava.asm;
 	base_print_char(a8);
 }
 
-function start(){
-	a8 = 5;
-	base_print_char(a8);
+value 8 char_w = 'w';
+value 8 char_o = 'o';
+value 8 char_z = 'z';
+value 8 char_1 = '1';
 
-	base_print_char('w');
-	base_print_char('o');
-	base_print_char('o');
-	base_print_char('w');
-	base_print_char('z');
-	base_print_char('1');
-	base_print_char('1');
+function start(){
+	base_print_char(char_w);
+	base_print_char(char_o);
+	base_print_char(char_o);
+	base_print_char(char_w);
+	base_print_char(char_z);
+	base_print_char(char_1);
+	base_print_char(char_1);
 	base_print_char(' ');
 	/*start();*/
 }
