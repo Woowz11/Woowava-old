@@ -1,6 +1,6 @@
 /* Анализатор кода Woowava */
 
-const VERSION = "0.0.0";
+const VERSION = "0.1";
 
 /* Проверка, полное ли кол-во аргументов */
 if(process.argv.length != 4){ error("Пример использования: woowava-analyzer <input.wwv> <output.wwva>"); return; }
@@ -173,8 +173,13 @@ function AnalyzeSegment(mainSource){
 		if(GET_Function()){ return true; }
 		if(GET_Include ()){ return true; }
 	}
+	
 	if(GET_Move        ()){ return true; }
 	if(GET_Add         ()){ return true; }
+	if(GET_Sub         ()){ return true; }
+	if(GET_Inc         ()){ return true; }
+	if(GET_Dec         ()){ return true; }
+	
 	if(GET_FunctionCall()){ return true; }
 	
 	return false;
@@ -190,6 +195,7 @@ function AnalyzeSegment(mainSource){
  * I   : Доп. скрипт                                 : include test.asm;
  * M   : Приравнивание                               : al = 7;
  * P   : Добавление                                  : al += 3;
+ * S   : Вычитание                                   : al -= 3;
  */
 
 function GET_Space(){
@@ -372,6 +378,55 @@ function GET_Add() {
         const IncrementValue = Match[2].trim();
 
         AnalyzedData.push(["P", VariableName, IncrementValue]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
+}
+
+/* Получение: вычитание */
+function GET_Sub() {
+    const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\-=\s*([^;]*);/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableName   = Match[1].trim();
+        const IncrementValue = Match[2].trim();
+
+        AnalyzedData.push(["S", VariableName, IncrementValue]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
+}
+
+/* Получение: добавление 1 */
+function GET_Inc() {
+    const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\+\+;/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableName = Match[1].trim();
+
+        AnalyzedData.push(["P", VariableName, "1"]);
+
+        ResultCode = ResultCode.replace(Regex, "");
+        return true;
+    }
+    return false;
+}
+
+/* Получение: вычитание 1 */
+function GET_Dec() {
+    const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*--;/;
+    const Match = ResultCode.match(Regex);
+
+    if (Match) {
+        const VariableName = Match[1].trim();
+
+        AnalyzedData.push(["S", VariableName, "1"]);
 
         ResultCode = ResultCode.replace(Regex, "");
         return true;

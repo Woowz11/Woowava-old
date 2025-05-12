@@ -6,14 +6,12 @@
 
 include woowava.asm;
 {
-	base_print_char(al);
+	base_print_char(a8);
 }
 
 function start(){
-	al = 5;
-	al += 10;
-	al += 1;
-	base_print_char(al);
+	a8 = 5;
+	base_print_char(a8);
 
 	base_print_char('w');
 	base_print_char('o');

@@ -1,6 +1,6 @@
 /* Конвертер анализ кода Woowava в NASM */
 
-const VERSION = "0.0.0";
+const VERSION = "0.1";
 
 /* Проверка, полное ли кол-во аргументов */
 if(process.argv.length != 4){ error("Пример использования: woowava-to-nasm <input.wwva> <output.asm>"); return; }
@@ -150,6 +150,96 @@ let InsideFunc = 0;
 /* Конвертированный код в NASM */
 let ResultNASM = "";
 
+/* Изменение с новых регистров на старые */
+function ConvertRegisters(str){
+	const ConvertRegistersTable = {
+		/* 8-bit */
+		"a8a": "al",
+		"a8b": "ah",
+		"a8" : "al",
+		"b8a": "bl",
+		"b8b": "bh",
+		"b8" : "bl",
+		"c8a": "cl",
+		"c8b": "ch",
+		"c8" : "cl",
+		"d8a": "dl",
+		"d8b": "dh",
+		"d8" : "dl",
+		"e8" : "spl",
+		"f8" : "bpl",
+		"g8" : "sil",
+		"h8" : "dil",
+		"i8" : "r8b",
+		"j8" : "r9b",
+		"k8" : "r10b",
+		"l8" : "r11b",
+		"m8" : "r12b",
+		"n8" : "r13b",
+		"o8" : "r14b",
+		"p8" : "r15b",
+		
+		/* 16-bit */
+		"a16": "ax",
+		"b16": "bx",
+		"c16": "cx",
+		"d16": "dx",
+		"e16": "sp",
+		"f16": "bp",
+		"g16": "si",
+		"h16": "di",
+		"i16": "r8w",
+		"j16": "r9w",
+		"k16": "r10w",
+		"l16": "r11w",
+		"m16": "r12w",
+		"n16": "r13w",
+		"o16": "r14w",
+		"p16": "r15w",
+		
+		/* 32-bit */
+		"a32": "eax",
+		"b32": "ebx",
+		"c32": "ecx",
+		"d32": "edx",
+		"e32": "esp",
+		"f32": "ebp",
+		"g32": "esi",
+		"h32": "edi",
+		"i32": "r8d",
+		"j32": "r9d",
+		"k32": "r10d",
+		"l32": "r11d",
+		"m32": "r12d",
+		"n32": "r13d",
+		"o32": "r14d",
+		"p32": "r15d",
+		
+		/* 32-bit */
+		"a64": "rax",
+		"b64": "rbx",
+		"c64": "rcx",
+		"d64": "rdx",
+		"e64": "rsp",
+		"f64": "rbp",
+		"g64": "rsi",
+		"h64": "rdi",
+		"i64": "r8",
+		"j64": "r9",
+		"k64": "r10",
+		"l64": "r11",
+		"m64": "r12",
+		"n64": "r13",
+		"o64": "r14",
+		"p64": "r15"
+	};
+	
+	if(ConvertRegistersTable[str]){ return ConvertRegistersTable[str]; }
+	
+	const Regex = new RegExp(Object.keys(ConvertRegistersTable).join("|"), "g");
+	return str.replace(Regex, Match => ConvertRegistersTable[Match]);
+}
+
 function ConvertElement(Obj){
 	const Type = Obj[0];
 	
@@ -159,7 +249,7 @@ function ConvertElement(Obj){
 	if(Type==="NL"){
 		ResultNASM += tab + "\n";
 	}else if(Type==="A"){
-		ResultNASM += tab + Obj[1] + "\n";
+		ResultNASM += tab + ConvertRegisters(Obj[1]) + "\n";
 	}else if(Type==="C"){
 		ResultNASM += tab + "; " + Obj[1] + "\n";
 	}else if(Type==="TAG"){
@@ -182,7 +272,7 @@ function ConvertElement(Obj){
 			let Arg = Obj[2][i];
 			let ArgInfo = FuncArgs[i];
 			if(ArgInfo !== Arg){
-				ResultNASM += tab + "mov " + ArgInfo + ", " + Arg + "\n";
+				ResultNASM += tab + "mov " + ConvertRegisters(ArgInfo) + ", " + ConvertRegisters(Arg) + "\n";
 			}
 		}
 		ResultNASM += tab + "call " + Obj[1] + "\n";
@@ -197,14 +287,20 @@ function ConvertElement(Obj){
 	}else if(Type==="I"){
 		ResultNASM += "%include \"" + Obj[1] + "\"\n";
 	}else if(Type==="M"){
-		ResultNASM += tab + "mov " + Obj[1] + ", " + Obj[2] + "\n";
+		ResultNASM += tab + "mov " + ConvertRegisters(Obj[1]) + ", " + ConvertRegisters(Obj[2]) + "\n";
 	}else if(Type==="P"){
 		if(Obj[2]==="1"){
-			ResultNASM += tab + "inc " + Obj[1] + "\n";
+			ResultNASM += tab + "inc " + ConvertRegisters(Obj[1]) + "\n";
 		}else{
-			ResultNASM += tab + "add " + Obj[1] + ", " + Obj[2] + "\n";
+			ResultNASM += tab + "add " + ConvertRegisters(Obj[1]) + ", " + ConvertRegisters(Obj[2]) + "\n";
 		}
-	} else{
+	}else if(Type==="S"){
+		if(Obj[2]==="1"){
+			ResultNASM += tab + "dec " + ConvertRegisters(Obj[1]) + "\n";
+		}else{
+			ResultNASM += tab + "sub " + ConvertRegisters(Obj[1]) + ", " + ConvertRegisters(Obj[2]) + "\n";
+		}
+	}else{
 		ResultNASM += tab + "; !!!WIP!!! Type [" + Type + "]\n";
 	}
 }

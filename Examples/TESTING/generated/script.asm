@@ -9,8 +9,6 @@ __start__:
 
 start:
 	mov al, 5
-	add al, 10
-	inc al
 	call base_print_char
 	
 	mov al, 'w'
