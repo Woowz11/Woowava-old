@@ -150,25 +150,6 @@ let InsideFunc = 0;
 /* Конвертированный код в NASM */
 let ResultNASM = "";
 
-/* Является ли строка переменной */
-function ThatValue(str){
-	const F = str[0];
-	
-	if(F==="0"||F==="1"||F==="2"||F==="3"||F==="4"||F==="5"||F==="6"||F==="7"||F==="8"||F==="9"||F==="."||F==="'"||F==="\""){
-		return false;
-	}
-	
-	const Registers = [
-		"al", "ah", "al", "bl", "bh", "bl", "cl", "ch", "cl", "dl", "dh", "dl", "spl", "bpl", "sil", "dil", "r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b",
-		"ax", "bx", "cx", "dx", "sp", "bp", "si", "di", "r8w", "r9w", "r10w", "r11w", "r12w", "r13w", "r14w", "r15w",
-		"eax", "ebx", "ecx", "edx", "esp", "ebp", "esi", "edi", "r8d", "r9d", "r10d", "r11d", "r12d", "r13d", "r14d", "r15d",
-		"rax", "rbx", "rcx", "rdx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"
-	];
-	if(Registers.includes(str)){ return false; }
-	
-	return true;
-}
-
 /* Изменение с новых регистров на старые */
 function ConvertRegisters(str, checkvaluetypes = false){
 	const ConvertRegistersTable = {
@@ -270,9 +251,24 @@ function ConvertRegisters(str, checkvaluetypes = false){
 		Result = str.replace(Regex, Match => ConvertRegistersTable[Match]);
 	}
 	
+	if(Result[0] === '>'){
+		Result = "byte " + Result.slice(1);
+	}
+	
 	if(!checkvaluetypes){
-		if(ThatValue(Result)){
-			Result = "[" + Result + "]";
+		const isNumberOrQuoteRegex = /^(?:\d|'|"|\.)/;
+		const isRegisterRegex = /^(al|ah|bl|bh|cl|ch|dl|dh|spl|bpl|sil|dil|r8b|r9b|r10b|r11b|r12b|r13b|r14b|r15b|ax|bx|cx|dx|sp|bp|si|di|r8w|r9w|r10w|r11w|r12w|r13w|r14w|r15w|eax|ebx|ecx|edx|esp|ebp|esi|edi|r8d|r9d|r10d|r11d|r12d|r13d|r14d|r15d|rax|rbx|rcx|rdx|rsp|rbp|rsi|rdi|r8|r9|r10|r11|r12|r13|r14|r15)$/;
+		const isAmpersandRegex = /^&/;
+		const isByteRegex = /^byte\s+/;
+
+		if(!isNumberOrQuoteRegex.test(Result) && !isRegisterRegex.test(Result)) {
+			if (isAmpersandRegex.test(Result)) {
+				Result = Result.substring(1);
+			}else if (isByteRegex.test(Result)) {
+				Result = Result.replace(isByteRegex, "byte [") + "]";
+			}else {
+				Result = "[" + Result + "]";
+			}
 		}
 	}
 	

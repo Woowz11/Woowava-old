@@ -5,3 +5,28 @@ function base_print_char(a8){
 	ah = 0x0E;
 	|int 0x10|
 }
+
+/* Пишет в консоль число [a32] */
+function base_print_num(eax){
+	int_to_string();
+	base_print_loop();	
+}
+
+/* Пишет строку пока не закончится */
+function base_print_loop(){
+	al = [edi];
+	edi--
+	|test al, al|
+	|jz <return>|
+	base_print_char(al);
+	base_print_loop();
+}
+
+/* Превращает число в строку */
+value 8 base_int_to_string_result = 10;
+function base_int_to_string(){
+	edi = &int_to_string_result + 9;
+	>int_to_string_result = 0;
+	edi--;
+	ecx = 10;
+}

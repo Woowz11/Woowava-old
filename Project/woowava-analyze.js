@@ -160,6 +160,8 @@ function AnalyzeCode(code){
 		HasCode = AnalyzeSegment(true);
 	}
 	
+	if(ResultCode!==""){ throw new Error("Произошла неизвестная ошибка при анализе кода!\n Остаток => {\n\n" + ResultCode + "\n\n }"); }
+	
 	return JSON.stringify([InfoData, AnalyzedData]);
 }
 
@@ -301,11 +303,23 @@ function GET_Comment(){
 }
 
 /* Получение: тег и его содержимое */
+let T_Start = 0;
+let T_End   = 0;
 function GET_Tag(){
 	const Regex = /^<([^>]*)>/;
 	const Match = ResultCode.match(Regex);
 	if (Match) {
 		const TagContent = Match[1];
+		
+		if(TagContent==="start"){
+			if(T_Start>0){ throw new Error("Тег <start> может быть только 1 раз в скрипте!"); }
+			T_Start++;
+		}else if(TagContent==="end"){
+			if(T_Start<1){ throw new Error("Тег <end> может быть только вместе с тегом <start>!"); }
+			if(T_End>=2){ throw new Error("Тег <end> может быть только 2 раза в скрипте!"); }
+			T_End++;
+		}
+		
 		AnalyzedData.push(["TAG", TagContent]);
 
 		ResultCode = ResultCode.replace(Regex, "");
@@ -356,7 +370,7 @@ function GET_Include(){
 
 /* Получение: приравнивания */
 function GET_Move(){
-	const Regex = /^([a-zA-Z_$][0-9a-zA-Z_$]*)\s*=\s*([^;]*);/;
+	const Regex = /^\s*([^=\s;]+)\s*=\s*([^;]+);/;
     const Match = ResultCode.match(Regex);
 
     if (Match) {

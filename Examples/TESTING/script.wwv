@@ -7,23 +7,20 @@
 include woowava.asm;
 {
 	base_print_char(a8);
+	base_print_num(a32);
 }
 
-value 8 char_w = 'w';
-value 8 char_o = 'o';
-value 8 char_z = 'z';
-value 8 char_1 = '1';
-
 function start(){
-	base_print_char(char_w);
-	base_print_char(char_o);
-	base_print_char(char_o);
-	base_print_char(char_w);
-	base_print_char(char_z);
-	base_print_char(char_1);
-	base_print_char(char_1);
-	base_print_char(' ');
-	/*start();*/
+	a8 = 5;
+	b8 = 3;
+	
+	if(a8 == 4){
+		base_print_char('a');
+	}
+	
+	if(b8 == 3){
+		base_print_char('b');
+	}
 }
 
 <end>

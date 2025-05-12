@@ -4,6 +4,7 @@ org 0x7C00
 __start__:
 	call start
 	jmp __end__
+__end__:
 
 %include "woowava.asm"
 
